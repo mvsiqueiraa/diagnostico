@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Diagnóstico do navegador</title>
+</head>
+<body>
+  <h2>Diagnóstico do navegador</h2>
+  <pre id="resultado">Testando...</pre>
+
+  <script>
+    const saida = [];
+
+    // Teste do BigInt
+    try {
+      const disponivel =
+        typeof BigInt === "function" &&
+        BigInt("1") + BigInt("1") === BigInt("2");
+
+      saida.push(
+        "BigInt: " + (disponivel ? "DISPONÍVEL" : "INDISPONÍVEL")
+      );
+    } catch (erro) {
+      saida.push("BigInt: FALHOU — " + erro.name);
+    }
+
+    // Teste do WebAssembly
+    try {
+      const moduloVazio = new Uint8Array([
+        0x00, 0x61, 0x73, 0x6d,
+        0x01, 0x00, 0x00, 0x00
+      ]);
+
+      const disponivel =
+        typeof WebAssembly === "object" &&
+        WebAssembly.validate(moduloVazio);
+
+      saida.push(
+        "WebAssembly: " +
+        (disponivel ? "DISPONÍVEL" : "INDISPONÍVEL")
+      );
+    } catch (erro) {
+      saida.push("WebAssembly: FALHOU — " + erro.name);
+    }
+
+    saida.push("");
+    saida.push("Navegador: " + navigator.userAgent);
+
+    document.getElementById("resultado").textContent =
+      saida.join("\n");
+  </script>
+</body>
+</html>
