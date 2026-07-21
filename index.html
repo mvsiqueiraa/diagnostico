@@ -2,52 +2,74 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Diagnóstico do navegador</title>
+  <title>Teste WebAssembly</title>
 </head>
 <body>
-  <h2>Diagnóstico do navegador</h2>
-  <pre id="resultado">Testando...</pre>
+  <h2>Teste seguro do WebAssembly</h2>
+  <pre id="log">Iniciando...</pre>
 
   <script>
-    const saida = [];
+    const painel = document.getElementById("log");
 
-    // Teste do BigInt
-    try {
-      const disponivel =
-        typeof BigInt === "function" &&
-        BigInt("1") + BigInt("1") === BigInt("2");
-
-      saida.push(
-        "BigInt: " + (disponivel ? "DISPONÍVEL" : "INDISPONÍVEL")
-      );
-    } catch (erro) {
-      saida.push("BigInt: FALHOU — " + erro.name);
+    function log(texto) {
+      painel.textContent += "\n" + texto;
     }
 
-    // Teste do WebAssembly
     try {
-      const moduloVazio = new Uint8Array([
+      const wasm = new Uint8Array([
         0x00, 0x61, 0x73, 0x6d,
-        0x01, 0x00, 0x00, 0x00
+        0x01, 0x00, 0x00, 0x00,
+        0x01, 0x85, 0x80, 0x80, 0x80, 0x00,
+        0x01, 0x60, 0x00, 0x01, 0x7f,
+        0x03, 0x82, 0x80, 0x80, 0x80, 0x00,
+        0x01, 0x00,
+        0x04, 0x84, 0x80, 0x80, 0x80, 0x00,
+        0x01, 0x70, 0x00, 0x00,
+        0x05, 0x83, 0x80, 0x80, 0x80, 0x00,
+        0x01, 0x00, 0x01,
+        0x06, 0x81, 0x80, 0x80, 0x80, 0x00,
+        0x00,
+        0x07, 0x91, 0x80, 0x80, 0x80, 0x00,
+        0x02,
+        0x06, 0x6d, 0x65, 0x6d, 0x6f, 0x72, 0x79,
+        0x02, 0x00,
+        0x04, 0x6d, 0x61, 0x69, 0x6e,
+        0x00, 0x00,
+        0x0a, 0x8a, 0x80, 0x80, 0x80, 0x00,
+        0x01, 0x84, 0x80, 0x80, 0x80, 0x00,
+        0x00, 0x41, 0x2a, 0x0b
       ]);
 
-      const disponivel =
-        typeof WebAssembly === "object" &&
-        WebAssembly.validate(moduloVazio);
+      log("1. Bytes carregados: " + wasm.length);
 
-      saida.push(
-        "WebAssembly: " +
-        (disponivel ? "DISPONÍVEL" : "INDISPONÍVEL")
-      );
+      const valido = WebAssembly.validate(wasm);
+      log("2. Módulo válido: " + valido);
+
+      if (!valido) {
+        throw new Error("O navegador rejeitou o módulo");
+      }
+
+      const modulo = new WebAssembly.Module(wasm);
+      log("3. Módulo compilado: SIM");
+
+      const instancia = new WebAssembly.Instance(modulo);
+      log("4. Instância criada: SIM");
+
+      const exportacoes = Object.keys(instancia.exports);
+      log("5. Exportações: " + exportacoes.join(", "));
+
+      const resultado = instancia.exports.main();
+      log("6. Resultado de main(): " + resultado);
+
+      if (resultado === 42) {
+        log("RESULTADO FINAL: TESTE CONCLUÍDO");
+      } else {
+        log("RESULTADO FINAL: RETORNO INESPERADO");
+      }
     } catch (erro) {
-      saida.push("WebAssembly: FALHOU — " + erro.name);
+      log("FALHA: " + erro.name);
+      log("Mensagem: " + erro.message);
     }
-
-    saida.push("");
-    saida.push("Navegador: " + navigator.userAgent);
-
-    document.getElementById("resultado").textContent =
-      saida.join("\n");
   </script>
 </body>
 </html>
