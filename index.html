@@ -2,10 +2,10 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Teste WebAssembly</title>
+  <title>Teste de conversões</title>
 </head>
 <body>
-  <h2>Teste seguro do WebAssembly</h2>
+  <h2>Teste seguro de ArrayBuffer</h2>
   <pre id="log">Iniciando...</pre>
 
   <script>
@@ -16,56 +16,64 @@
     }
 
     try {
-      const wasm = new Uint8Array([
-        0x00, 0x61, 0x73, 0x6d,
-        0x01, 0x00, 0x00, 0x00,
-        0x01, 0x85, 0x80, 0x80, 0x80, 0x00,
-        0x01, 0x60, 0x00, 0x01, 0x7f,
-        0x03, 0x82, 0x80, 0x80, 0x80, 0x00,
-        0x01, 0x00,
-        0x04, 0x84, 0x80, 0x80, 0x80, 0x00,
-        0x01, 0x70, 0x00, 0x00,
-        0x05, 0x83, 0x80, 0x80, 0x80, 0x00,
-        0x01, 0x00, 0x01,
-        0x06, 0x81, 0x80, 0x80, 0x80, 0x00,
-        0x00,
-        0x07, 0x91, 0x80, 0x80, 0x80, 0x00,
-        0x02,
-        0x06, 0x6d, 0x65, 0x6d, 0x6f, 0x72, 0x79,
-        0x02, 0x00,
-        0x04, 0x6d, 0x61, 0x69, 0x6e,
-        0x00, 0x00,
-        0x0a, 0x8a, 0x80, 0x80, 0x80, 0x00,
-        0x01, 0x84, 0x80, 0x80, 0x80, 0x00,
-        0x00, 0x41, 0x2a, 0x0b
-      ]);
+      const buf = new ArrayBuffer(8);
+      const f64 = new Float64Array(buf);
+      const u32 = new Uint32Array(buf);
+      const bytes = new Uint8Array(buf);
 
-      log("1. Bytes carregados: " + wasm.length);
+      function ftoi(valor) {
+        f64[0] = valor;
 
-      const valido = WebAssembly.validate(wasm);
-      log("2. Módulo válido: " + valido);
-
-      if (!valido) {
-        throw new Error("O navegador rejeitou o módulo");
+        return BigInt(u32[0]) +
+          (BigInt(u32[1]) << BigInt("32"));
       }
 
-      const modulo = new WebAssembly.Module(wasm);
-      log("3. Módulo compilado: SIM");
+      function itof(valor) {
+        u32[0] = Number(valor & BigInt("0xffffffff"));
+        u32[1] = Number(valor >> BigInt("32"));
 
-      const instancia = new WebAssembly.Instance(modulo);
-      log("4. Instância criada: SIM");
+        return f64[0];
+      }
 
-      const exportacoes = Object.keys(instancia.exports);
-      log("5. Exportações: " + exportacoes.join(", "));
+      log("1. ArrayBuffer: " + buf.byteLength + " bytes");
 
-      const resultado = instancia.exports.main();
-      log("6. Resultado de main(): " + resultado);
+      const representacaoUm = BigInt("0x3ff0000000000000");
+      const numero = itof(representacaoUm);
 
-      if (resultado === 42) {
-        log("RESULTADO FINAL: TESTE CONCLUÍDO");
+      log("2. itof(3ff0000000000000): " + numero);
+
+      const convertido = ftoi(numero);
+      log("3. Conversão de volta: 0x" + convertido.toString(16));
+
+      const conversaoCorreta =
+        convertido === representacaoUm &&
+        numero === 1;
+
+      log(
+        "4. Conversão correta: " +
+        (conversaoCorreta ? "SIM" : "NÃO")
+      );
+
+      u32[0] = 0x01020304;
+
+      const ordem = [
+        bytes[0],
+        bytes[1],
+        bytes[2],
+        bytes[3]
+      ].map(function (valor) {
+        return valor.toString(16).padStart(2, "0");
+      }).join(" ");
+
+      log("5. Ordem dos bytes: " + ordem);
+
+      if (ordem === "04 03 02 01") {
+        log("6. Arquitetura little-endian: SIM");
       } else {
-        log("RESULTADO FINAL: RETORNO INESPERADO");
+        log("6. Arquitetura little-endian: NÃO");
       }
+
+      log("RESULTADO FINAL: TESTE CONCLUÍDO");
     } catch (erro) {
       log("FALHA: " + erro.name);
       log("Mensagem: " + erro.message);
